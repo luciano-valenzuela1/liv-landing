@@ -9,14 +9,14 @@ import { apiGet, type ApiResult } from "@/lib/api";
 export const LegalDocumentSchema = z.object({
   id: z.string(),
   type: z.string(),
-  version: z.string(),
+  version: z.union([z.string(), z.number()]).transform(String),
   content: z.string(),
   effectiveFrom: z.string(),
 });
 
 export type LegalDocument = z.infer<typeof LegalDocumentSchema>;
 
-const LegalDocumentsSchema = z.array(LegalDocumentSchema);
+const LegalDocumentListSchema = z.array(z.object({ type: z.unknown() }).loose());
 
 export type LegalDocumentState =
   | { status: "found"; document: LegalDocument }
@@ -73,10 +73,10 @@ export function formatEffectiveFrom(value: string): string {
 }
 
 class LegalDocumentUnavailableError extends Error {
-  constructor(result: ApiResult<unknown>) {
+  constructor(result: ApiResult<unknown>, detail = "unexpected response") {
     super(
       result.success
-        ? "Legal document unavailable"
+        ? `Legal document unavailable: ${detail}`
         : `Legal document unavailable: ${result.error.code} (${result.error.statusCode})`,
     );
     this.name = "LegalDocumentUnavailableError";
@@ -119,13 +119,17 @@ export async function getLegalDocumentState(
 
 async function fetchCurrentLegalDocument(type: string): Promise<LegalDocument> {
   "use cache";
-  const result = await apiGet("/legal/documents", LegalDocumentsSchema);
-  const document = result.success
-    ? result.data.find((item) => item.type === type)
+  const result = await apiGet("/legal/documents", LegalDocumentListSchema);
+  const parsed = result.success
+    ? LegalDocumentSchema.safeParse(result.data.find((item) => item.type === type))
     : undefined;
+  const document = parsed?.success ? parsed.data : undefined;
 
   if (!document) {
-    throw new LegalDocumentUnavailableError(result);
+    throw new LegalDocumentUnavailableError(
+      result,
+      parsed ? `invalid ${type} document` : `${type} missing from list`,
+    );
   }
 
   cacheLife("hours");
