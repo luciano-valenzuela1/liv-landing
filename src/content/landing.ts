@@ -329,7 +329,7 @@ export const FAQ: readonly FaqItem[] = [
     id: "costo",
     question: "¿Cuánto cuesta?",
     answer:
-      "Registrarte es gratis. LIV cobra un fee sobre cada servicio y una membresía mensual según la cantidad de briefings que publiques. El prestador no paga nada.",
+      "Registrarte es gratis. Solo pagás por cada prestador que efectivamente contratás: LIV cobra un fee sobre ese servicio. Si no contratás, no se te cobra nada. El prestador no paga nada y percibe el 100% de lo pactado.",
   },
   {
     id: "requisitos-prestador",
