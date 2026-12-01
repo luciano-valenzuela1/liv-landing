@@ -10,12 +10,15 @@
  * (`pnpm check:release` fails while any remain).
  */
 
+import { CURRENT_LEGAL_DOCUMENTS } from "@/content/legal";
+
 export type Audience = "empresa" | "prestador";
 export type PillTone = "info" | "custody" | "success" | "warning";
 
 export const ROUTES = {
-  terms: "/terminos",
-  privacy: "/privacidad",
+  terms: CURRENT_LEGAL_DOCUMENTS.TERMS.path,
+  privacy: CURRENT_LEGAL_DOCUMENTS.PRIVACY.path,
+  conflictResolutionManual: CURRENT_LEGAL_DOCUMENTS.CONFLICT_RESOLUTION_MANUAL.path,
   contact: "#contacto",
 } as const;
 
@@ -365,6 +368,7 @@ export const FOOTER_NOTE = "LIV · Servicios con respaldo legal y pago en garant
 export const FOOTER_LEGAL = [
   { href: ROUTES.terms, label: "Términos y condiciones" },
   { href: ROUTES.privacy, label: "Privacidad" },
+  { href: ROUTES.conflictResolutionManual, label: "Manual de disputas" },
   { href: ROUTES.contact, label: "Contacto" },
 ] as const;
 

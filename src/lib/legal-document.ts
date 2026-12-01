@@ -16,6 +16,8 @@ export const LegalDocumentSchema = z.object({
 
 export type LegalDocument = z.infer<typeof LegalDocumentSchema>;
 
+const LegalDocumentsSchema = z.array(LegalDocumentSchema);
+
 export type LegalDocumentState =
   | { status: "found"; document: LegalDocument }
   | { status: "not_found" }
@@ -109,6 +111,32 @@ export async function getLegalDocumentState(
 
   try {
     return await fetchLegalDocument(id);
+  } catch (error) {
+    console.error("[legal-document]", error instanceof Error ? error.message : error);
+    return { status: "error" };
+  }
+}
+
+async function fetchCurrentLegalDocument(type: string): Promise<LegalDocument> {
+  "use cache";
+  const result = await apiGet("/legal/documents", LegalDocumentsSchema);
+  const document = result.success
+    ? result.data.find((item) => item.type === type)
+    : undefined;
+
+  if (!document) {
+    throw new LegalDocumentUnavailableError(result);
+  }
+
+  cacheLife("hours");
+  return document;
+}
+
+export async function getCurrentLegalDocumentState(
+  type: string,
+): Promise<LegalDocumentState> {
+  try {
+    return { status: "found", document: await fetchCurrentLegalDocument(type) };
   } catch (error) {
     console.error("[legal-document]", error instanceof Error ? error.message : error);
     return { status: "error" };

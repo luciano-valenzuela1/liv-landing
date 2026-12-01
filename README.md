@@ -29,11 +29,15 @@ This project uses [`next/font`](https://nextjs.org/docs/app/building-your-applic
 - Caching: found documents are immutable by id, so they are cached with `cacheLife("max")`; "not found" is cached with `cacheLife("minutes")`; errors are never cached.
 - The page is `noindex, nofollow` and is not listed in the sitemap.
 
+### Current legal documents (`/terminos`, `/privacidad`, `/manual-de-disputas`)
+
+Footer links. Each page reads `GET /legal/documents` and renders the current document of its type (`TERMS`, `PRIVACY`, `CONFLICT_RESOLUTION_MANUAL`), so the text always matches the backend. Cached with `cacheLife("hours")`: a new version shows up within an hour. If the API fails and nothing is cached, the error state with a retry link is shown. These pages are indexable and listed in the sitemap.
+
 ### Environment variables
 
 | Variable | Required | Example | Notes |
 | --- | --- | --- | --- |
-| `API_LANDING` | Yes, for `/legal/documento` | `https://api.example.com` | API origin, no trailing slash. Server-only (read at request time). |
+| `API_LANDING` | Yes, for the legal pages | `https://api.example.com` | API origin, no trailing slash. Server-only (read at request time). |
 | `API_LANDING_V` | No | `api/v1` | API path prefix. Defaults to `api/v1`. |
 
 Same split as `NEXT_PUBLIC_API_CLIENT(_V)` / `NEXT_PUBLIC_API_PROVIDER(_V)` in liv-client-web / liv-provider-web, without `NEXT_PUBLIC_` because the browser never calls the API.

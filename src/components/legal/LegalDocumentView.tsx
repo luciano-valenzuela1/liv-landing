@@ -22,7 +22,12 @@ export async function LegalDocumentView({
   const state = await getLegalDocumentState(id);
 
   if (state.status === "found") {
-    return <LegalDocumentArticle document={state.document} />;
+    return (
+      <LegalDocumentArticle
+        document={state.document}
+        note={LEGAL_DOCUMENT_COPY.acceptedNote}
+      />
+    );
   }
 
   const documentId = parseLegalDocumentId(id);
@@ -38,7 +43,13 @@ export async function LegalDocumentView({
   return <LegalDocumentStatus variant="not_found" />;
 }
 
-function LegalDocumentArticle({ document }: { document: LegalDocument }) {
+export function LegalDocumentArticle({
+  document,
+  note,
+}: {
+  document: LegalDocument;
+  note: string;
+}) {
   const effectiveFrom = formatEffectiveFrom(document.effectiveFrom);
 
   return (
@@ -62,7 +73,7 @@ function LegalDocumentArticle({ document }: { document: LegalDocument }) {
             </dd>
           </div>
         </dl>
-        <p className="text-body-sm text-text-600">{LEGAL_DOCUMENT_COPY.acceptedNote}</p>
+        <p className="text-body-sm text-text-600">{note}</p>
       </header>
       <LegalMarkdown content={document.content} />
     </article>
