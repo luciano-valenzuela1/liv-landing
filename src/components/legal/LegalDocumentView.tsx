@@ -1,3 +1,4 @@
+import { FileDown } from "lucide-react";
 import { LEGAL_DOCUMENT_COPY, LEGAL_DOCUMENT_PATH } from "@/content/legal";
 import { LegalDocumentStatus } from "@/components/legal/LegalDocumentStatus";
 import { LegalMarkdown } from "@/components/legal/LegalMarkdown";
@@ -74,9 +75,25 @@ export function LegalDocumentArticle({
           </div>
         </dl>
         <p className="text-body-sm text-text-600">{note}</p>
+        {document.pdfUrl && <LegalDocumentPdfLink href={document.pdfUrl} />}
       </header>
       <LegalMarkdown content={document.content} />
     </article>
+  );
+}
+
+function LegalDocumentPdfLink({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-primary-600 bg-base px-[18px] text-[15px] font-semibold text-primary-600 transition-colors duration-150 hover:bg-primary-50"
+    >
+      <FileDown size={20} strokeWidth={2} aria-hidden="true" />
+      {LEGAL_DOCUMENT_COPY.pdfLink}
+      <span className="sr-only">{LEGAL_DOCUMENT_COPY.pdfLinkNewTab}</span>
+    </a>
   );
 }
 

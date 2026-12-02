@@ -12,6 +12,9 @@ export const LegalDocumentSchema = z.object({
   version: z.union([z.string(), z.number()]).transform(String),
   content: z.string(),
   effectiveFrom: z.string(),
+  // Optional download of the rendered document. Missing, non-https or malformed
+  // values degrade to null so they never invalidate the document itself.
+  pdfUrl: z.url({ protocol: /^https$/ }).nullable().catch(null),
 });
 
 export type LegalDocument = z.infer<typeof LegalDocumentSchema>;

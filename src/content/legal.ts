@@ -36,6 +36,8 @@ export const LEGAL_DOCUMENT_COPY = {
   acceptedNote:
     "Esta es la versión que aceptaste. Puede no ser la vigente hoy.",
   currentNote: "Esta es la versión vigente.",
+  pdfLink: "Ver o descargar PDF",
+  pdfLinkNewTab: "(se abre en una pestaña nueva)",
   loading: "Cargando documento…",
   homeLink: "Volver al inicio",
   homeAriaLabel: "LIV, volver al inicio",
