@@ -1,4 +1,8 @@
 import Markdown, { type Components } from "react-markdown";
+import remarkBreaks from "remark-breaks";
+import remarkGfm from "remark-gfm";
+
+const REMARK_PLUGINS = [remarkGfm, remarkBreaks];
 
 const MARKDOWN_COMPONENTS: Components = {
   h1: ({ children }) => <h2 className="mt-4 text-h2 text-text-900">{children}</h2>,
@@ -39,12 +43,28 @@ const MARKDOWN_COMPONENTS: Components = {
     </a>
   ),
   img: () => null,
+  table: ({ children }) => (
+    <div className="w-full overflow-x-auto">
+      <table className="w-full border-collapse text-left text-body text-text-900">{children}</table>
+    </div>
+  ),
+  thead: ({ children }) => <thead className="bg-text-200">{children}</thead>,
+  th: ({ children, style }) => (
+    <th style={style} className="border border-text-300 px-3 py-2 font-semibold text-text-900">
+      {children}
+    </th>
+  ),
+  td: ({ children, style }) => (
+    <td style={style} className="border border-text-300 px-3 py-2 align-top">
+      {children}
+    </td>
+  ),
 };
 
 export function LegalMarkdown({ content }: { content: string }) {
   return (
     <div className="flex flex-col gap-4 break-words">
-      <Markdown components={MARKDOWN_COMPONENTS} skipHtml>
+      <Markdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS} skipHtml>
         {content}
       </Markdown>
     </div>
