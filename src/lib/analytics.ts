@@ -24,7 +24,10 @@ export type AnalyticsEvent =
   | { name: "story_skip"; props: { target_step: number | "rubros" } }
   | { name: "faq_open"; props: { question_id: string } }
   | { name: "section_view"; props: { section_id: string } }
-  | { name: "contact_submit"; props: { status: "ok" } }
+  | {
+      name: "contact_submit";
+      props: { status: "ok" | "validation" | "rate_limited" | "failed" };
+    }
   | { name: "analysis_click"; props: { location: "final" } };
 
 type Sink = (event: AnalyticsEvent) => void;

@@ -40,7 +40,18 @@ Footer links. Each page reads `GET /legal/documents` and renders the current doc
 | `API_LANDING` | Yes, for the legal pages | `https://api.example.com` | API origin, no trailing slash. Server-only (read at request time). |
 | `API_LANDING_V` | No | `api/v1` | API path prefix. Defaults to `api/v1`. |
 
-Same split as `NEXT_PUBLIC_API_CLIENT(_V)` / `NEXT_PUBLIC_API_PROVIDER(_V)` in liv-client-web / liv-provider-web, without `NEXT_PUBLIC_` because the browser never calls the API.
+| `NEXT_PUBLIC_API_LANDING` | Yes, for the contact form | `https://api.example.com` | Same origin as `API_LANDING`, exposed to the browser. Inlined at build time. |
+| `NEXT_PUBLIC_API_LANDING_V` | No | `api/v1` | Defaults to `api/v1`. |
+
+Same split as `NEXT_PUBLIC_API_CLIENT(_V)` / `NEXT_PUBLIC_API_PROVIDER(_V)` in liv-client-web / liv-provider-web. The legal pages read the API server-side (`API_LANDING`); only the contact form calls it from the browser (`NEXT_PUBLIC_API_LANDING`).
+
+## Contact form
+
+The "Estamos para ayudarte" section (`#contacto`) sends `POST {NEXT_PUBLIC_API_LANDING}/{NEXT_PUBLIC_API_LANDING_V}/contact` (public, no auth); the backend emails the LIV inbox and answers `204`.
+
+- Called from the browser on purpose: the backend rate-limits per IP, and a server-side call would make every visitor share the landing server's IP.
+- The landing origin must be allowed in the backend's CORS config; otherwise the request fails as a network error.
+- Client validation mirrors the backend (`name`, `email`, `message` required; `company`, `phone` optional and omitted when empty). `400 VALIDATION_ERROR` `details[]` are shown per field, `429` shows a retry hint from `Retry-After`, anything else shows the error state with the `mailto:` fallback.
 
 ### Backend configuration
 
