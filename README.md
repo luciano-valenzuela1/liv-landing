@@ -20,6 +20,43 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Legal document page
+
+`/legal/documento?id=<documentId>` shows the exact legal document version a person accepted (it may not be the current one). It is the target of the button in the backend's legal-acceptance email, sent to both clients and providers.
+
+- Data: `GET {API_LANDING}/{API_LANDING_V}/legal/documents/:id` (public, no auth), fetched server-side only.
+- `id` is validated as a UUID before calling the API. A missing/invalid id, `400` or `404` renders the "not found" state; network errors, timeouts and `5xx` render the error state with a retry link.
+- Caching: found documents are immutable by id, so they are cached with `cacheLife("max")`; "not found" is cached with `cacheLife("minutes")`; errors are never cached.
+- The page is `noindex, nofollow` and is not listed in the sitemap.
+
+### Current legal documents (`/terminos`, `/privacidad`, `/manual-de-disputas`)
+
+Footer links. Each page reads `GET /legal/documents` and renders the current document of its type (`TERMS`, `PRIVACY`, `CONFLICT_RESOLUTION_MANUAL`), so the text always matches the backend. Cached with `cacheLife("hours")`: a new version shows up within an hour. If the API fails and nothing is cached, the error state with a retry link is shown. These pages are indexable and listed in the sitemap.
+
+### Environment variables
+
+| Variable | Required | Example | Notes |
+| --- | --- | --- | --- |
+| `API_LANDING` | Yes, for the legal pages | `https://api.example.com` | API origin, no trailing slash. Server-only (read at request time). |
+| `API_LANDING_V` | No | `api/v1` | API path prefix. Defaults to `api/v1`. |
+
+| `NEXT_PUBLIC_API_LANDING` | Yes, for the contact form | `https://api.example.com` | Same origin as `API_LANDING`, exposed to the browser. Inlined at build time. |
+| `NEXT_PUBLIC_API_LANDING_V` | No | `api/v1` | Defaults to `api/v1`. |
+
+Same split as `NEXT_PUBLIC_API_CLIENT(_V)` / `NEXT_PUBLIC_API_PROVIDER(_V)` in liv-client-web / liv-provider-web. The legal pages read the API server-side (`API_LANDING`); only the contact form calls it from the browser (`NEXT_PUBLIC_API_LANDING`).
+
+## Contact form
+
+The "Estamos para ayudarte" section (`#contacto`) sends `POST {NEXT_PUBLIC_API_LANDING}/{NEXT_PUBLIC_API_LANDING_V}/contact` (public, no auth); the backend emails the LIV inbox and answers `204`.
+
+- Called from the browser on purpose: the backend rate-limits per IP, and a server-side call would make every visitor share the landing server's IP.
+- The landing origin must be allowed in the backend's CORS config; otherwise the request fails as a network error.
+- Client validation mirrors the backend (`name`, `email`, `message` required; `company`, `phone` optional and omitted when empty). `400 VALIDATION_ERROR` `details[]` are shown per field, `429` shows a retry hint from `Retry-After`, anything else shows the error state with the `mailto:` fallback.
+
+### Backend configuration
+
+Set `FRONTEND_LEGAL_DOCUMENT_URL` in the backend to `<landing origin>/legal/documento` (for example `https://liv-landing.netlify.app/legal/documento`). The backend appends `?id=<documentId>`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

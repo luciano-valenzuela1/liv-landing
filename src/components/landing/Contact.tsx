@@ -11,9 +11,21 @@ import {
   parseContact,
   type ContactErrors,
 } from "@/lib/contact";
+import { submitContact } from "@/lib/contact-api";
 import { track } from "@/lib/analytics";
 
-type Status = "idle" | "ok";
+type Status =
+  | { kind: "idle" }
+  | { kind: "sending" }
+  | { kind: "ok" }
+  | { kind: "rate_limited"; retryAfterSeconds: number | null }
+  | { kind: "failed" };
+
+function retryHint(seconds: number | null): string {
+  if (!seconds) return "en un rato";
+  const minutes = Math.ceil(seconds / 60);
+  return minutes <= 1 ? "en un minuto" : `en ${minutes} minutos`;
+}
 
 const FIELD =
   "min-h-12 w-full rounded-lg border border-text-300 bg-base px-4 py-3 text-body text-text-900 placeholder:text-text-500 focus:border-primary-600 focus:outline-2 focus:outline-offset-2 focus:outline-primary-600 aria-[invalid=true]:border-warning";
@@ -45,13 +57,21 @@ function Field({
 }
 
 export function Contact() {
-  const [status, setStatus] = useState<Status>("idle");
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [errors, setErrors] = useState<ContactErrors>({});
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (status.kind === "sending") return;
     const form = e.currentTarget;
     const raw = Object.fromEntries(new FormData(form));
+
+    // Honeypot filled: behave as success without contacting the API.
+    if (typeof raw.website === "string" && raw.website.trim()) {
+      form.reset();
+      setStatus({ kind: "ok" });
+      return;
+    }
 
     const parsed = parseContact(raw);
     if (!parsed.ok) {
@@ -59,25 +79,25 @@ export function Contact() {
       return;
     }
     setErrors({});
+    setStatus({ kind: "sending" });
 
-    // No backend: hand the message to the visitor's mail client.
-    const { name, company, email, phone, message } = parsed.data;
-    const body = [
-      `Nombre: ${name}`,
-      `Empresa: ${company || "-"}`,
-      `Email: ${email}`,
-      `Celular: ${phone}`,
-      "",
-      message,
-    ].join("\n");
-    const href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(
-      `Consulta desde la landing · ${name}`,
-    )}&body=${encodeURIComponent(body)}`;
+    const result = await submitContact(parsed.data);
+    if (result.ok) {
+      form.reset();
+      setStatus({ kind: "ok" });
+      track({ name: "contact_submit", props: { status: "ok" } });
+      return;
+    }
 
-    window.location.href = href;
-    form.reset();
-    setStatus("ok");
-    track({ name: "contact_submit", props: { status: "ok" } });
+    track({ name: "contact_submit", props: { status: result.kind } });
+    if (result.kind === "validation") {
+      setErrors(result.errors);
+      setStatus({ kind: "idle" });
+    } else if (result.kind === "rate_limited") {
+      setStatus({ kind: "rate_limited", retryAfterSeconds: result.retryAfterSeconds });
+    } else {
+      setStatus({ kind: "failed" });
+    }
   }
 
   const describedBy = (id: string, key: keyof ContactErrors) =>
@@ -109,7 +129,7 @@ export function Contact() {
               className={FIELD}
             />
           </Field>
-          <Field id="contact-company" label="Empresa" error={errors.company}>
+          <Field id="contact-company" label="Empresa (opcional)" error={errors.company}>
             <input
               id="contact-company"
               name="company"
@@ -134,13 +154,12 @@ export function Contact() {
               className={FIELD}
             />
           </Field>
-          <Field id="contact-phone" label="Celular" error={errors.phone}>
+          <Field id="contact-phone" label="Celular (opcional)" error={errors.phone}>
             <input
               id="contact-phone"
               name="phone"
               type="tel"
               autoComplete="tel"
-              required
               maxLength={CONTACT_LIMITS.phone}
               aria-invalid={!!errors.phone}
               aria-describedby={describedBy("contact-phone", "phone")}
@@ -177,15 +196,20 @@ export function Contact() {
           <div className="flex flex-col gap-3 md:col-span-2 md:flex-row md:items-center">
             <button
               type="submit"
-              className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] border border-primary-600 bg-primary-600 px-9 text-body-lg font-bold text-text-0 transition-colors duration-150 hover:border-primary-800 hover:bg-primary-800 md:w-auto"
+              disabled={status.kind === "sending"}
+              aria-busy={status.kind === "sending"}
+              className="inline-flex min-h-14 w-full items-center justify-center rounded-[10px] border border-primary-600 bg-primary-600 px-9 text-body-lg font-bold text-text-0 transition-colors duration-150 hover:border-primary-800 hover:bg-primary-800 disabled:cursor-not-allowed disabled:opacity-70 md:w-auto"
             >
-              Enviar mi consulta
+              {status.kind === "sending" ? "Enviando…" : "Enviar mi consulta"}
             </button>
             <p role="status" aria-live="polite" className="text-body text-text-600">
-              {status === "ok" && (
+              {status.kind === "ok" &&
+                "¡Gracias! Recibimos tu consulta y te vamos a contactar a la brevedad."}
+              {status.kind === "rate_limited" &&
+                `Recibimos muchos intentos seguidos. Probá de nuevo ${retryHint(status.retryAfterSeconds)}.`}
+              {status.kind === "failed" && (
                 <>
-                  Se abrió tu correo con la consulta lista para enviar. Si no
-                  se abrió, escribinos a{" "}
+                  No pudimos enviar tu consulta. Probá de nuevo o escribinos a{" "}
                   <a className="font-semibold underline" href={`mailto:${CONTACT_EMAIL}`}>
                     {CONTACT_EMAIL}
                   </a>
