@@ -57,6 +57,18 @@ The "Estamos para ayudarte" section (`#contacto`) sends `POST {NEXT_PUBLIC_API_L
 
 Set `FRONTEND_LEGAL_DOCUMENT_URL` in the backend to `<landing origin>/legal/documento` (for example `https://liv-landing.netlify.app/legal/documento`). The backend appends `?id=<documentId>`.
 
+## Identity verification return page
+
+`/verificacion-de-identidad` is where the provider's phone lands after finishing identity verification (KYC) in the verification service. It only tells the provider to go back to the computer, where the provider web shows the result.
+
+- Static and public: no session, no API calls. The phone does not have the provider's session.
+- The verification service appends `verificationSessionId` and `status` to the URL. They are not trusted and the page ignores them; the result is always read by the provider web with `GET /provider/kyc`.
+- The page is `noindex, nofollow` and is not listed in the sitemap.
+
+### Backend configuration
+
+Give the backend team `<landing origin>/verificacion-de-identidad` (for example `https://liv-landing.netlify.app/verificacion-de-identidad`) as the phone return URL of the verification service. It must be `https` in production.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
